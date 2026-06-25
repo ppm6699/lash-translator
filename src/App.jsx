@@ -1,7 +1,5 @@
 import { useState } from "react";
 
-const GEMINI_KEY = import.meta.env.VITE_GEMINI_KEY;
-
 const QUICK_TAGS = [
   { label: "✨ 自然有神", text: "我想要自然一點，眼睛看起來要有神" },
   { label: "🌸 低調修正", text: "上次太誇張了，這次想低調一點" },
@@ -27,25 +25,14 @@ export default function App() {
     setError("");
     setResult(null);
 
-    const prompt = `你是資深日式美睫師，判讀顧客模糊需求翻譯成精確施作配方。場合：${occasion}。
-
-顧客說：「${input}」
-
-只輸出以下 JSON，不要任何其他文字或符號：
-{"curl":"捲翹度如C CC D J B","curl_note":"原因一句","length":"長度如10-12mm","length_note":"原因一句","thickness":"粗細如0.10 0.12 0.15","thickness_note":"原因一句","focal":"焦點如中段 後段 全段均勻","focal_note":"原因一句","confidence":75,"script":"親切話術60字內繁體中文","tips":["提醒1","提醒2","提醒3"]}`;
+    const prompt = `你是資深日式美睫師，判讀顧客模糊需求翻譯成精確施作配方。場合：${occasion}。\n\n顧客說：「${input}」\n\n只輸出以下 JSON，不要任何其他文字或符號：\n{"curl":"捲翹度如C CC D J B","curl_note":"原因一句","length":"長度如10-12mm","length_note":"原因一句","thickness":"粗細如0.10 0.12 0.15","thickness_note":"原因一句","focal":"焦點如中段 後段 全段均勻","focal_note":"原因一句","confidence":75,"script":"親切話術60字內繁體中文","tips":["提醒1","提醒2","提醒3"]}`;
 
     try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_KEY}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.7, maxOutputTokens: 1000 },
-          }),
-        }
-      );
+      const res = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt }),
+      });
       const data = await res.json();
       const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
       const clean = raw.replace(/```json|```/g, "").trim();
@@ -78,64 +65,35 @@ export default function App() {
   return (
     <div style={s.page}>
       <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;600&family=Noto+Sans+TC:wght@300;400;500&display=swap" rel="stylesheet" />
-
       <header style={s.header}>
         <div style={s.brand}>著迷國際美睫學院</div>
         <h1 style={s.h1}>美睫語言翻譯器</h1>
         <div style={s.subtitle}>顧客說的話 → 精確施作配方</div>
       </header>
-
       <main style={s.main}>
         <div style={s.sectionLabel}>顧客說了什麼</div>
-
         <div style={s.tagRow}>
           {QUICK_TAGS.map((t) => (
-            <button key={t.label} style={s.tag} onClick={() => setInput(t.text)}>
-              {t.label}
-            </button>
+            <button key={t.label} style={s.tag} onClick={() => setInput(t.text)}>{t.label}</button>
           ))}
         </div>
-
-        <textarea
-          style={s.textarea}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={"直接貼上顧客說的話，或自己輸入描述…\n例：「我想要眼睛大一點，但自然不假，上次的捲度太捲了我不喜歡」"}
-        />
-
+        <textarea style={s.textarea} value={input} onChange={(e) => setInput(e.target.value)}
+          placeholder={"直接貼上顧客說的話，或自己輸入描述…\n例：「我想要眼睛大一點，但自然不假，上次的捲度太捲了我不喜歡」"} />
         <div style={s.occasionRow}>
           <span style={s.occLabel}>場合：</span>
           {OCCASIONS.map((o) => (
-            <button
-              key={o}
-              style={occasion === o ? { ...s.occBtn, ...s.occBtnActive } : s.occBtn}
-              onClick={() => setOccasion(o)}
-            >
-              {o}
-            </button>
+            <button key={o} style={occasion === o ? { ...s.occBtn, ...s.occBtnActive } : s.occBtn} onClick={() => setOccasion(o)}>{o}</button>
           ))}
         </div>
-
-        <button
-          style={loading || !input.trim() ? { ...s.btn, ...s.btnDisabled } : s.btn}
-          onClick={translate}
-          disabled={loading || !input.trim()}
-        >
+        <button style={loading || !input.trim() ? { ...s.btn, ...s.btnDisabled } : s.btn} onClick={translate} disabled={loading || !input.trim()}>
           {loading ? "翻譯中…" : "翻譯成施作配方"}
         </button>
-
         {error && <div style={s.errorBox}>{error}</div>}
-
         {result && (
           <div style={s.resultWrap}>
             <div style={{ ...s.sectionLabel, marginTop: 32 }}>翻譯結果</div>
-
-            {/* 配方卡 */}
             <div style={s.card}>
-              <div style={s.cardHeader}>
-                <span style={s.cardIcon}>✦</span>
-                <span style={s.cardTitle}>建議施作配方</span>
-              </div>
+              <div style={s.cardHeader}><span style={s.cardIcon}>✦</span><span style={s.cardTitle}>建議施作配方</span></div>
               <div style={s.cardBody}>
                 <div style={s.grid}>
                   {formulaItems.map((item) => (
@@ -148,45 +106,23 @@ export default function App() {
                 </div>
                 <div style={s.confRow}>
                   <span style={s.confLabel}>判讀信心度</span>
-                  <div style={s.confTrack}>
-                    <div style={{ ...s.confFill, width: result.confidence + "%" }} />
-                  </div>
+                  <div style={s.confTrack}><div style={{ ...s.confFill, width: result.confidence + "%" }} /></div>
                   <span style={s.confPct}>{result.confidence}%</span>
                 </div>
               </div>
             </div>
-
-            {/* 話術卡 */}
             <div style={s.card}>
-              <div style={s.cardHeader}>
-                <span style={s.cardIcon}>🗣</span>
-                <span style={s.cardTitle}>建議回應話術</span>
-              </div>
+              <div style={s.cardHeader}><span style={s.cardIcon}>🗣</span><span style={s.cardTitle}>建議回應話術</span></div>
               <div style={s.cardBody}>
-                <div style={s.bubble}>
-                  <div style={s.bubbleText}>{result.script}</div>
-                </div>
-                <button style={s.copyBtn} onClick={copyScript}>
-                  {copied ? "✓ 已複製" : "複製話術"}
-                </button>
+                <div style={s.bubble}><div style={s.bubbleText}>{result.script}</div></div>
+                <button style={s.copyBtn} onClick={copyScript}>{copied ? "✓ 已複製" : "複製話術"}</button>
               </div>
             </div>
-
-            {/* 提醒卡 */}
             <div style={s.card}>
-              <div style={s.cardHeader}>
-                <span style={s.cardIcon}>💡</span>
-                <span style={s.cardTitle}>施作提醒</span>
-              </div>
+              <div style={s.cardHeader}><span style={s.cardIcon}>💡</span><span style={s.cardTitle}>施作提醒</span></div>
               <div style={s.cardBody}>
                 {result.tips?.map((tip, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      ...s.tipRow,
-                      borderTop: i === 0 ? "none" : "1px solid rgba(201,169,110,0.2)",
-                    }}
-                  >
+                  <div key={i} style={{ ...s.tipRow, borderTop: i === 0 ? "none" : "1px solid rgba(201,169,110,0.2)" }}>
                     <span style={s.tipIcon}>{["⚠️", "✅", "📌"][i] || "•"}</span>
                     <span style={s.tipText}>{tip}</span>
                   </div>
@@ -196,22 +132,15 @@ export default function App() {
           </div>
         )}
       </main>
-
       <footer style={s.footer}>LASH ADORE · 美睫語言翻譯器</footer>
     </div>
   );
 }
 
-const gold = "#c9a96e";
-const ink = "#1a1614";
-const paper = "#faf8f5";
-const accent = "#8b6f5e";
-const border = "rgba(201,169,110,0.3)";
-const mist = "#f0ece6";
-
+const gold = "#c9a96e", ink = "#1a1614", paper = "#faf8f5", accent = "#8b6f5e", border = "rgba(201,169,110,0.3)", mist = "#f0ece6";
 const s = {
   page: { background: paper, minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center" },
-  header: { width: "100%", padding: "28px 24px 20px", textAlign: "center", borderBottom: `1px solid ${border}`, background: "linear-gradient(180deg,#fff 0%,${paper} 100%)" },
+  header: { width: "100%", padding: "28px 24px 20px", textAlign: "center", borderBottom: `1px solid ${border}`, background: "#fff" },
   brand: { fontSize: 11, letterSpacing: "0.3em", color: gold, marginBottom: 8, fontWeight: 300 },
   h1: { fontFamily: "'Noto Serif TC', serif", fontSize: 26, fontWeight: 400, color: ink, letterSpacing: "0.05em", marginBottom: 6 },
   subtitle: { fontSize: 13, color: accent, fontWeight: 300, letterSpacing: "0.08em" },
